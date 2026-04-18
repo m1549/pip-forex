@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pro Pip Calculator | Upgraded</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #05070a;
+            --card: rgba(17, 19, 24, 0.9);
+            --accent: #00ff95;
+            --accent-blue: #00e0ff;
+            --loss: #ff4d4d;
+            --text: #e2e8f0;
+            --border: rgba(255, 255, 255, 0.1);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Plus Jakarta Sans', sans-serif; }
+
+        body {
+            background: var(--bg);
+            background-image: radial-gradient(circle at top right, rgba(0, 255, 149, 0.05), transparent),
+                              radial-gradient(circle at bottom left, rgba(0, 224, 255, 0.05), transparent);
+            color: var(--text);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .calculator-card {
+            width: 100%;
+            max-width: 420px;
+            background: var(--card);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--border);
+            border-radius: 28px;
+            padding: 32px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+
+        .header { text-align: center; margin-bottom: 25px; }
+        .header h1 { font-size: 1.6rem; font-weight: 800; letter-spacing: -0.5px; 
+                     background: linear-gradient(90deg, var(--accent), var(--accent-blue));
+                     -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+
+        .input-box { margin-bottom: 20px; }
+        .input-box label { display: block; font-size: 0.8rem; color: #94a3b8; margin-bottom: 8px; font-weight: 600; text-transform: uppercase; }
+        
+        input, select {
+            width: 100%;
+            padding: 14px;
+            background: rgba(255,255,255,0.03);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            color: #fff;
+            font-size: 1rem;
+            outline: none;
+            transition: 0.2s;
+        }
+
+        input:focus { border-color: var(--accent); background: rgba(255,255,255,0.06); }
+
+        .grid-inputs { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+
+        .result-area {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 16px;
+            padding: 20px;
+            margin-top: 25px;
+            border: 1px dashed var(--border);
+        }
+
+        .res-row { display: flex; justify-content: space-between; margin-bottom: 12px; }
+        .res-row:last-child { margin-bottom: 0; }
+        .res-label { color: #94a3b8; font-size: 0.9rem; }
+        .res-value { font-weight: 700; font-family: monospace; font-size: 1.1rem; }
+
+        .tp-val { color: var(--accent); }
+        .sl-val { color: var(--loss); }
+
+        .badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 6px;
+            font-size: 0.7rem;
+            background: var(--accent);
+            color: #000;
+            margin-top: 5px;
+        }
+
+        button {
+            width: 100%;
+            margin-top: 20px;
+            padding: 14px;
+            border-radius: 12px;
+            border: none;
+            background: #fff;
+            color: #000;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        button:hover { transform: scale(1.02); opacity: 0.9; }
+
+        .copy-btn { background: transparent; border: 1px solid var(--border); color: #fff; margin-top: 10px; }
+    </style>
+</head>
+<body>
+
+<div class="calculator-card">
+    <div class="header">
+        <h1>PRO PIP CALC v2</h1>
+        <div id="mode-badge" class="badge">Forex Mode</div>
+    </div>
+
+    <div class="input-box">
+        <label>Entry Price</label>
+        <input type="number" id="entry" placeholder="e.g. 4344.56" step="any">
+    </div>
+
+    <div class="grid-inputs">
+        <div class="input-box">
+            <label>TP Pips</label>
+            <input type="number" id="tp-pips" placeholder="15">
+        </div>
+        <div class="input-box">
+            <label>SL Pips</label>
+            <input type="number" id="sl-pips" placeholder="5">
+        </div>
+    </div>
+
+    <div class="result-area">
+        <div class="res-row">
+            <span class="res-label">Take Profit:</span>
+            <span id="tp-res" class="res-value tp-val">0.00</span>
+        </div>
+        <div class="res-row">
+            <span class="res-label">Stop Loss:</span>
+            <span id="sl-res" class="res-value sl-val">0.00</span>
+        </div>
+    </div>
+
+    <button onclick="calculate()">CALCULATE NOW</button>
+    <button class="copy-btn" onclick="copyResults()">COPY SIGNAL</button>
+</div>
+
+<script>
+    function calculate() {
+        const entry = parseFloat(document.getElementById('entry').value);
+        const tpPips = parseFloat(document.getElementById('tp-pips').value);
+        const slPips = parseFloat(document.getElementById('sl-pips').value);
+        const badge = document.getElementById('mode-badge');
+
+        if (isNaN(entry) || isNaN(tpPips) || isNaN(slPips)) {
+            alert("Please fill all fields!");
+            return;
+        }
+
+        let pipValue;
+        let decimals;
+
+        // Smart Logic: Detect if it's Gold/Index or Forex
+        if (entry > 500) { 
+            // Gold (XAU/USD) or High Value Indices
+            pipValue = 0.1; 
+            decimals = 2;
+            badge.innerText = "Gold / Index Mode";
+            badge.style.background = "#00e0ff";
+        } else if (entry < 50) {
+            // Standard Forex (e.g. 1.0850)
+            pipValue = 0.0001;
+            decimals = 5;
+            badge.innerText = "Forex Mode";
+            badge.style.background = "#00ff95";
+        } else {
+            // JPY Pairs (e.g. 151.20)
+            pipValue = 0.01;
+            decimals = 3;
+            badge.innerText = "JPY Mode";
+        }
+
+        const tpPrice = entry + (tpPips * pipValue);
+        const slPrice = entry - (slPips * pipValue);
+
+        document.getElementById('tp-res').innerText = tpPrice.toFixed(decimals);
+        document.getElementById('sl-res').innerText = slPrice.toFixed(decimals);
+    }
+
+    function copyResults() {
+        const tp = document.getElementById('tp-res').innerText;
+        const sl = document.getElementById('sl-res').innerText;
+        const entry = document.getElementById('entry').value;
+        const text = `🚀 SIGNAL\nEntry: ${entry}\nTP: ${tp}\nSL: ${sl}`;
+        navigator.clipboard.writeText(text);
+        alert("Signal Copied!");
+    }
+</script>
+
+</body>
+</html>
